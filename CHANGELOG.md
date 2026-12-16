@@ -2,6 +2,10 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 3.4.1
+
+### Fixed
+- **GPU card showed a generic chip icon and no name or VRAM on every machine.** Rainmeter's Lua cannot run programs or read the registry, so `gpu.lua` found no GPU. The background sampler now reads the installed adapters and `gpu.lua` only reads its file. The name and icon appear a second or two after the skin loads.
 ## 3.4.0
 
 ### Added

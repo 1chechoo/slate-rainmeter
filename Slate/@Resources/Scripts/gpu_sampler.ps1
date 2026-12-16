@@ -4,6 +4,8 @@
 # counters in-process through PDH, about 35 ms CPU per sample; a typeperf process per sample cost ~500 ms.
 # English counter names: works on any Windows display language.
 # Output, rewritten every -Seconds:  "G <luid> <percent>"  "D <luid> <dedicatedBytes>"  "S <luid> <sharedBytes>"
+# and, for gpu.lua (Rainmeter's Lua has no io.popen and cannot read the registry), the installed adapters:
+#   "A <vendorId> <dedicatedVideoMemory> <sharedSystemMemory> <luid> <name>"
 param([Parameter(Mandatory)][string]$OutFile, [int]$Seconds = 3)
 $ErrorActionPreference = 'Stop'
 
@@ -108,11 +110,20 @@ $rc = [SlateGpuPdh]::Open()
 if ($rc -ne 0) { [IO.File]::WriteAllText($OutFile, "ERROR pdh 0x{0:X8}`n" -f $rc); exit 1 }
 
 # RunCommand stops this on skin refresh/unload; the Rainmeter check covers a crash or a forced exit
+# Adapters from HKLM\SOFTWARE\Microsoft\DirectX (no admin needed); removed cards stay listed, gpu.lua checks them against the live counters
+$adapters = foreach ($k in Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\DirectX' -ErrorAction SilentlyContinue) {
+    $v = Get-ItemProperty $k.PSPath -ErrorAction SilentlyContinue
+    if (-not $v.Description -or $v.Description -match 'Basic Render|Remote') { continue }
+    $luid = [uint64]$v.AdapterLuid
+    'A {0} {1} {2} {3:X8}_{4:X8} {5}' -f [uint32]$v.VendorId, [uint64]$v.DedicatedVideoMemory, [uint64]$v.SharedSystemMemory, [uint32]($luid -shr 32), [uint32]($luid -band 0xFFFFFFFF), $v.Description
+}
+$adapterText = (@($adapters) -join "`n") + "`n"
+
 $rainmeter = Get-Process Rainmeter -ErrorAction SilentlyContinue | Select-Object -First 1
 $tmp = "$OutFile.tmp"
 Start-Sleep -Seconds 1
 while ($true) {
-    [IO.File]::WriteAllText($tmp, [SlateGpuPdh]::Sample())
+    [IO.File]::WriteAllText($tmp, $adapterText + [SlateGpuPdh]::Sample())
     [IO.File]::Move($tmp, $OutFile, $true)   # readers never see a half-written file
     Start-Sleep -Seconds $Seconds
     if ($rainmeter -and $rainmeter.HasExited) { exit 0 }

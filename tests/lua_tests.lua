@@ -24,36 +24,30 @@ local function mockSkin(vars, measures)
 end
 
 -- ---------------- gpu.lua ----------------
+-- The sampler writes one "A" line per registry adapter ahead of the counters; Rainmeter's Lua has no io.popen
+-- (and no registry access), so gpu.lua must not need either: the test removes io.popen to prove it.
 local function gpuRegistry(entries)
   local out = {}
   for _, e in ipairs(entries) do
-    out[#out + 1] = 'HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\DirectX\\{' .. e.guid .. '}'
-    out[#out + 1] = '    Description    REG_SZ    ' .. e.desc
-    out[#out + 1] = string.format('    VendorId    REG_DWORD    0x%x', e.vendor)
-    out[#out + 1] = string.format('    DedicatedVideoMemory    REG_QWORD    0x%x', e.vram)
-    out[#out + 1] = string.format('    SharedSystemMemory    REG_QWORD    0x%x', e.shared or 0)
-    out[#out + 1] = string.format('    AdapterLuid    REG_QWORD    0x%x', e.luid)
+    out[#out + 1] = string.format('A %d %d %d %08X_%08X %s', e.vendor, e.vram, e.shared or 0, 0, e.luid, e.desc)
   end
-  return table.concat(out, '\r\n')
+  return table.concat(out, '\n') .. '\n'
 end
 
--- sample = text gpu_sampler.ps1 wrote (served for the GPUCachePath file)
 local gpuSample = ''
 local function loadGpu(vars, registry)
   vars.GPUCachePath = 'gpu-sample.txt'
   local log = mockSkin(vars, nil)
   local realPopen, realOpen = io.popen, io.open
-  io.popen = function() return { read = function() return registry end, close = function() end } end
+  io.popen = nil
   io.open = function(path, mode)
-    if path == 'gpu-sample.txt' then return { read = function() return gpuSample end, close = function() end } end
+    if path == 'gpu-sample.txt' then return { read = function() return registry .. gpuSample end, close = function() end } end
     return realOpen(path, mode)
   end
   dofile(root .. 'gpu.lua')
   Initialize()
-  io.popen = realPopen
-  return log, function(sample) gpuSample = sample; return Update() end, function() io.open = realOpen end
+  return log, function(sample) gpuSample = sample; return Update() end, function() io.open = realOpen; io.popen = realPopen end
 end
-
 local GB, MB = 1024 ^ 3, 1024 ^ 2
 local nv4090 = { guid = 'A', desc = 'NVIDIA GeForce RTX 4090', vendor = 0x10DE, vram = 24 * GB, luid = 0x1111 }
 local amd9070 = { guid = 'B', desc = 'AMD Radeon RX 9070 XT', vendor = 0x1002, vram = 16 * GB, luid = 0x2222 }
@@ -62,8 +56,8 @@ local adreno = { guid = 'D', desc = 'Qualcomm(R) Adreno(TM) X1-85 GPU', vendor =
 
 -- Live NVIDIA: load and VRAM from the sampler
 local log, feed, done = loadGpu({}, gpuRegistry({ nv4090, intel }))
-check('NVIDIA picked by VRAM', log.vars.GPUName == 'NVIDIA GeForce RTX 4090' and log.vars.GPUIcon == 'NVIDIA', log.vars.GPUName)
 local usage = feed('G 00000000_00001111 12.5\nD 00000000_00001111 1073741824\nS 00000000_00001111 5\nG 00000000_00003333 40\nD 00000000_00003333 0\n')
+check('NVIDIA picked by VRAM, with its icon', log.vars.GPUName == 'NVIDIA GeForce RTX 4090' and log.vars.GPUIcon == 'NVIDIA', tostring(log.vars.GPUName) .. ' / ' .. tostring(log.vars.GPUIcon))
 check('NVIDIA load read', usage == 12.5, usage)
 check('NVIDIA VRAM used = dedicated only', log.vars.GPUVRAMUsedBytes == '1073741824', log.vars.GPUVRAMUsedBytes)
 check('NVIDIA VRAM total from the registry', log.vars.GPUVRAMTotalBytes == string.format('%.0f', 24 * GB), log.vars.GPUVRAMTotalBytes)
@@ -79,16 +73,17 @@ done()
 
 -- GPUAdapter forces a card by name; an integrated GPU counts its shared memory
 log, feed, done = loadGpu({ GPUAdapter = 'intel' }, gpuRegistry({ nv4090, amd9070, intel }))
-check('GPUAdapter override picks Intel', log.vars.GPUName == 'Intel(R) UHD Graphics', log.vars.GPUName)
 feed('G 00000000_00003333 7\nD 00000000_00003333 100\nS 00000000_00003333 900\n')
+check('GPUAdapter override picks Intel', log.vars.GPUName == 'Intel(R) UHD Graphics', log.vars.GPUName)
 check('integrated: used = dedicated + shared', log.vars.GPUVRAMUsedBytes == '1000', log.vars.GPUVRAMUsedBytes)
 check('integrated: total = dedicated + shared system memory', log.vars.GPUVRAMTotalBytes == string.format('%.0f', 128 * MB + 8 * GB), log.vars.GPUVRAMTotalBytes)
 done()
 
 -- Unknown vendor (Windows on ARM): generic icon, still measured
 log, feed, done = loadGpu({}, gpuRegistry({ adreno }))
+local adrenoLoad = feed('G 00000000_00004444 33\nD 00000000_00004444 0\nS 00000000_00004444 10\n')
 check('unknown vendor gets the generic chip icon', log.vars.GPUIcon == 'Chip', log.vars.GPUIcon)
-check('Adreno load read', feed('G 00000000_00004444 33\nD 00000000_00004444 0\nS 00000000_00004444 10\n') == 33, nil)
+check('Adreno load read', adrenoLoad == 33, adrenoLoad)
 done()
 -- ---------------- autoscale.lua ----------------
 local function autoscale(floor)

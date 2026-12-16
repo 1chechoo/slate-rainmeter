@@ -1,7 +1,8 @@
 -- GPU card for any vendor: NVIDIA, AMD, Intel, Qualcomm, virtual adapters.
 -- Load and memory come from gpu_sampler.ps1 (Windows GPU counters, the same numbers as Task Manager), which
 -- MeasureGPUSampler keeps running and which rewrites a small file every 3 s; Update reads it.
--- The adapter name, VRAM size, vendor and LUID come from HKLM\SOFTWARE\Microsoft\DirectX (no admin needed).
+-- The adapter name, VRAM size, vendor and LUID come from HKLM\SOFTWARE\Microsoft\DirectX, read by the sampler too:
+-- Rainmeter's Lua has no io.popen and no registry access, so it cannot read them itself.
 local VENDORS = { [0x10DE] = 'NVIDIA', [0x1002] = 'AMD', [0x1022] = 'AMD', [0x8086] = 'Intel' }
 -- Below this much dedicated memory the adapter is integrated and really works out of shared system RAM
 local INTEGRATED_BELOW = 1024 * 1048576
@@ -12,55 +13,20 @@ local targetLuid = nil     -- 'XXXXXXXX_XXXXXXXX' (hex, upper case) of the adapt
 local target = nil         -- its registry entry, when known
 local lastUsage = 0
 
-local function run(command)
-  local ok, process = pcall(io.popen, command, 'r')
-  if not ok or not process then return '' end
-  local text = process:read('*a') or ''
-  process:close()
-  return text
-end
-
--- shortcut: tonumber('0x...') overflows on a 32-bit unsigned long; parse hex by hand (exact up to 2^53).
-local function hex(text)
-  local n = 0
-  for digit in text:gsub('^0[xX]', ''):gmatch('%x') do n = n * 16 + tonumber(digit, 16) end
-  return n
-end
-
--- Every real adapter in the registry. Entries of GPUs that were removed stay there forever, so the choice is
--- checked against the live counters on the first sample.
+-- Every real adapter in the registry ("A" lines of the sampler's file). Entries of GPUs that were removed stay
+-- there forever, so the choice is checked against the live counters.
 local adapters = {}
-local function listAdapters()
-  local cur = nil
-  local function flush()
-    if cur and cur.desc and not cur.desc:find('Basic Render') and not cur.desc:find('Remote') then
-      adapters[#adapters + 1] = cur
-    end
+local function luidOf(a) return a.luid end
+local function parseAdapters(text)
+  adapters = {}
+  for vendor, vram, shared, luid, name in text:gmatch('A (%d+) (%d+) (%d+) (%x+_%x+) ([^\r\n]+)') do
+    adapters[#adapters + 1] = { vendor = tonumber(vendor), vram = tonumber(vram), shared = tonumber(shared), luid = luid:upper(), desc = name }
   end
-  for line in run('reg query "HKLM\\SOFTWARE\\Microsoft\\DirectX" /s 2>nul'):gmatch('[^\r\n]+') do
-    if line:find('^HKEY_') then
-      flush()
-      cur = {}
-    elseif cur then
-      local key, value = line:match('^%s+(%S+)%s+REG_%u+%s+(.-)%s*$')
-      if key == 'Description' then cur.desc = value
-      elseif key == 'DedicatedVideoMemory' then cur.vram = hex(value)
-      elseif key == 'SharedSystemMemory' then cur.shared = hex(value)
-      elseif key == 'VendorId' then cur.vendor = hex(value)
-      elseif key == 'AdapterLuid' then cur.luid = hex(value) end
-    end
-  end
-  flush()
-end
-
-local function luidOf(a)
-  return a.luid and string.format('%08X_%08X', math.floor(a.luid / 4294967296), a.luid % 4294967296)
 end
 
 local function integrated(a)
   return a and (a.vram or 0) < INTEGRATED_BELOW
 end
-
 -- Adapter with the most dedicated VRAM (the discrete card on iGPU + dGPU machines) that passes `accept`.
 -- Variable GPUAdapter (case-insensitive part of the name, e.g. "9070" or "AMD") forces a specific card.
 local function bestAdapter(accept)
@@ -88,11 +54,8 @@ end
 
 function Initialize()
   cachePath = SKIN:GetVariable('GPUCachePath', '')
-  listAdapters()
-  local a = bestAdapter()
-  targetLuid = a and luidOf(a)
-  publish(a)
   SKIN:Bang('!SetVariable', 'GPUVRAMUsedBytes', '0')
+  -- Name, icon and sizes are published when the first sample arrives (the sampler needs a second or two)
 end
 
 -- Sampler output: "G <luid> <percent>", "D <luid> <dedicatedBytes>", "S <luid> <sharedBytes>".
@@ -135,6 +98,12 @@ function ReadSample()
   f:close()
   if raw == lastRaw then return end
   lastRaw = raw
+  if #adapters == 0 then
+    parseAdapters(raw)
+    local a = bestAdapter()
+    targetLuid = a and luidOf(a)
+    publish(a)
+  end
   local s = parse(raw)
   if s.count > 0 then apply(s) end
 end
