@@ -31,6 +31,9 @@ local function setSleeping(on)
   local bang = on and '!DisableMeasure' or '!EnableMeasure'
   for i = 0, bands - 1 do SKIN:Bang(bang, 'MeasureBand' .. i) end
   SKIN:Bang('!SetOption', 'MeterBars', 'UpdateDivider', on and '-1' or '1')
+  -- A !SetOption is only read when the meter updates, and a meter at -1 never does: waking needs a forced update
+  -- (!UpdateMeter overrides the divider), or the bars stay frozen after the first silence.
+  if not on then SKIN:Bang('!UpdateMeter', 'MeterBars') end
   -- Device watcher: default output every 1 s while active, every 5 s while sleeping (ticks of 25 ms)
   local div = on and '200' or '40'
   SKIN:Bang('!SetOption', 'MeasureDefaultOutput', 'UpdateDivider', div)

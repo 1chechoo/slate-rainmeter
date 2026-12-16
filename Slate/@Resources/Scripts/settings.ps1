@@ -431,7 +431,8 @@ $lv.Columns.Add('Card', (Scale 170)) | Out-Null
 $lv.Columns.Add('Group', (Scale 90)) | Out-Null
 $lv.Columns.Add('Updates', (Scale 184)) | Out-Null
 foreach ($d in $catalog | Where-Object { -not $_.Drive }) {
-    $it = New-Object Windows.Forms.ListViewItem($d.Name)
+    $it = New-Object Windows.Forms.ListViewItem($(if ($d.Required) { "$($d.Name)  (required)" } else { $d.Name }))
+    if ($d.Required) { $it.ForeColor = $dim }   # greyed: it cannot be turned off, the Clock card runs the updater, layout watcher and lock
     $it.SubItems.Add($(if ($d.Group -eq 'Work') { 'Work' } else { 'Desktop' })) | Out-Null
     $it.SubItems.Add($(if ($d.Required) { "$($d.Cost) (always on)" } else { $d.Cost })) | Out-Null
     $it.Tag = $d
@@ -439,6 +440,7 @@ foreach ($d in $catalog | Where-Object { -not $_.Drive }) {
     $lv.Items.Add($it) | Out-Null
 }
 $lv.Add_ItemCheck({ param($s, $e) if ($s.Items[$e.Index].Tag.Required) { $e.NewValue = 'Checked' } })
+$tip.SetToolTip($lv, 'The Clock card is required: it runs the updater, the monitor watcher and the lock button.')
 
 New-Header 'DISKS  (one card per drive)' 346
 $drives = [ordered]@{ '' = '(off)' }

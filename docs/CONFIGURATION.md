@@ -38,6 +38,7 @@ Edit it in any text editor, then right-click a skin → **Refresh skin** (or run
 | Variable | Default | Notes |
 | :--- | :--- | :--- |
 | `ClockFormat` | `24` | `24` shows `14:05`, `12` shows `2:05 PM`. Applies to the big clock, the Clock card and the world clocks. |
+| `ClockFontSize` | `46` | Size of the digits on the Clock card; the AM/PM badge follows. Set it here, not in `Clock.ini`: an update replaces `Clock.ini` but keeps this value. |
 
 The time formats are `TimeFormat24` and `TimeFormat12` (Windows `strftime` codes, so `%#I` is the hour without a leading zero). The world clocks add AM/PM inline with their own `TimeFormat12`.
 

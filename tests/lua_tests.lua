@@ -121,6 +121,7 @@ check('visualizer: never touches the [Rainmeter] section (ignored by Rainmeter)'
 level = 0.5
 Update()
 check('visualizer: audio wakes the bars meter', l.options['MeterBars.UpdateDivider'] == '1', l.options['MeterBars.UpdateDivider'])
+check('visualizer: waking forces a meter update (a meter at -1 never reads the new divider)', (function() for _, b in ipairs(l.bangs) do if b == '!UpdateMeter MeterBars' then return true end end end)(), 'no !UpdateMeter MeterBars')
 
 -- ---------------- cache.lua through jira.lua ----------------
 -- The scripts load cache.lua with a Windows path; map it so the test also runs on Linux CI.

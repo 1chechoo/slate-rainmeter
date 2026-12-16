@@ -2,6 +2,15 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 3.4.2
+
+### Fixed
+- **The audio visualizer could stay frozen after the first silence** until the card was turned off and on. When it fell asleep it stopped its bars meter, and waking only changed an option that a stopped meter never reads. Waking now forces an update.
+- **12-hour clock: AM/PM sat on a second line**, under or over the last digit. It now follows the digits on the same line, whatever the font size.
+- The Clock card looked as if its checkbox was broken: the card is required (it runs the updater, the monitor watcher and the lock button). It now shows as `Clock  (required)`, greyed, with a tooltip.
+
+### Added
+- `ClockFontSize` (default `46`) sets the size of the Clock card digits. Editing `Clock.ini` does not last: every update replaces it, and the value here is kept.
 ## 3.4.1
 
 ### Fixed
