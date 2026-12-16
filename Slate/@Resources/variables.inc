@@ -5,7 +5,7 @@
 ; ================================================================
 
 [Variables]
-SlateVersion=3.4.1
+SlateVersion=3.4.2
 SlateRepo=marcelofrau/slate-rainmeter
 ; --- Clima (Open-Meteo - gratis, sem API key) ---
 Latitude=41.6488
