@@ -21,7 +21,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 - Saved card positions were lost when the taskbar was resized or auto-hidden; the layout key now depends on the monitor setup only (positions saved by 3.2.0 and older are still read).
 - Right-click menu actions of the big clock card (realign, save, reset, lock, settings) ran in the wrong skin.
-- Stopwatch ticked every 100 ms even when stopped, and the Work cards' fetchers showed an empty card when offline (VPN down) or garbled accents (`Reuni├│n`).
+- Work cards: the Jira and Confluence cards no longer blank out when the fetch fails offline (VPN down), and Teams/mail text with accents no longer shows as `Reuni├│n`. The stopwatch no longer depends on a skin-wide update rate.
 
 ## 3.3.0
 
