@@ -126,6 +126,8 @@ $navBg = [Drawing.Color]::FromArgb(20, 22, 27)
 $fieldBg = [Drawing.Color]::FromArgb(42, 45, 54)
 $fg = [Drawing.Color]::FromArgb(230, 234, 242)
 $dim = [Drawing.Color]::FromArgb(155, 164, 178)
+$lineColor = [Drawing.Color]::FromArgb(44, 48, 58)
+$hoverBg = [Drawing.Color]::FromArgb(32, 35, 42)
 
 $cur = Read-Vars
 $accRgb = ConvertTo-Rgb $cur['AccentColor']
@@ -143,6 +145,9 @@ $form.MaximizeBox = $false
 $form.BackColor = $bg
 $form.ForeColor = $fg
 $form.Font = New-Object Drawing.Font('Segoe UI', 9)
+$form.Text = "Slate settings  ·  v$($cur['SlateVersion'])"
+$form.KeyPreview = $true
+$form.SuspendLayout()   # one layout pass at the end instead of one per control added
 
 # Controls go to the current page ($script:page); coordinates are relative to it.
 $script:page = $form
@@ -169,10 +174,13 @@ function New-Ctl([string]$type, [int]$x, [int]$y, [int]$w, [int]$h, [string]$tex
     $c
 }
 
+$headerFont = New-Object Drawing.Font('Segoe UI Semibold', 9)
 function New-Header([string]$text, [int]$y) {
     $l = New-Ctl Label 16 $y 468 20 $text
     $l.ForeColor = $dim
-    $l.Font = New-Object Drawing.Font('Segoe UI Semibold', 9)
+    $l.Font = $headerFont
+    $line = New-Ctl Panel 16 ($y + 20) 468 1 ''
+    $line.BackColor = $lineColor
 }
 
 # Runs a Slate script without blocking the window (layout, updater)
@@ -182,27 +190,39 @@ function Start-SlateScript([string]$file, [string]$argLine) {
 
 # ---------- navigation: one panel per page ----------
 
+$doubleBuffered = [Windows.Forms.Control].GetProperty('DoubleBuffered', [Reflection.BindingFlags]'NonPublic, Instance')
 $nav = New-Ctl Panel 0 0 130 500 ''
 $nav.BackColor = $navBg
 $pages = [ordered]@{}
 $navButtons = @{}
+$script:current = ''
 function Show-Page([string]$name) {
-    foreach ($k in $pages.Keys) { $pages[$k].Visible = ($k -eq $name) }
+    $script:current = $name
+    $pages[$name].Visible = $true   # show the new page first, then hide the rest: no empty frame in between
+    foreach ($k in $pages.Keys) { if ($k -ne $name) { $pages[$k].Visible = $false } }
     foreach ($k in $navButtons.Keys) {
-        $navButtons[$k].BackColor = if ($k -eq $name) { $fieldBg } else { $navBg }
-        $navButtons[$k].ForeColor = if ($k -eq $name) { $accColor } else { $fg }
+        $on = $k -eq $name
+        $navButtons[$k].BackColor = if ($on) { $fieldBg } else { $navBg }
+        $navButtons[$k].ForeColor = if ($on) { $accColor } else { $fg }
+        $navButtons[$k].Controls[0].Visible = $on   # accent bar on the left edge
+        $navButtons[$k].FlatAppearance.MouseOverBackColor = if ($on) { $fieldBg } else { $hoverBg }
     }
     if ($name -eq 'Layout') { Update-LayoutPage $(if ([DateTime]::Now -gt $script:lockPendingUntil) { Get-Locked } else { $script:locked }) }
 }
 $tip = New-Object Windows.Forms.ToolTip
 $i = 0
-foreach ($name in 'General', 'Clocks', 'Cards', 'Extras', 'Layout', 'About') {
+foreach ($name in 'General', 'Appearance', 'Clocks', 'Cards', 'Extras', 'Layout', 'About') {
     $p = New-Ctl Panel 136 0 504 440 ''
     $p.Visible = $false
+    $doubleBuffered.SetValue($p, $true)   # no flicker while a page paints
     $pages[$name] = $p
     $script:page = $nav
-    $b = New-Ctl Button 0 (16 + $i * 40) 130 36 "   $name"
+    $b = New-Ctl Button 0 (16 + $i * 40) 130 36 "    $name"
     $b.TextAlign = 'MiddleLeft'; $b.FlatAppearance.BorderSize = 0; $b.BackColor = $navBg; $b.TabStop = $false
+    $b.FlatAppearance.MouseOverBackColor = $hoverBg; $b.FlatAppearance.MouseDownBackColor = $fieldBg
+    $bar = New-Object Windows.Forms.Panel
+    $bar.SetBounds(0, (Scale 8), (Scale 3), (Scale 20)); $bar.BackColor = $accColor; $bar.Visible = $false
+    $b.Controls.Add($bar)
     $b.Tag = $name
     $b.Add_Click({ Show-Page $this.Tag })
     $navButtons[$name] = $b
@@ -210,7 +230,7 @@ foreach ($name in 'General', 'Clocks', 'Cards', 'Extras', 'Layout', 'About') {
     $i++
 }
 
-# ---------- General: location, units, accent color ----------
+# ---------- General: location, units, clock ----------
 
 $script:page = $pages['General']
 New-Header 'LOCATION  (weather, sunrise / sunset)' 10
@@ -285,13 +305,20 @@ $cbTemp = New-ValueList 100 128 170 $tempUnits $cur['UnitTemp']
 New-Ctl Label 284 128 40 24 'Wind' | Out-Null
 $cbWind = New-ValueList 324 128 160 $windUnits $cur['UnitWind']
 
-New-Header 'ACCENT COLOR' 172
+New-Header 'CLOCK' 172
+New-Ctl Label 16 196 80 24 'Time' | Out-Null
+$cbClockFmt = New-ValueList 100 196 170 ([ordered]@{ '24' = '24-hour  (14:05)'; '12' = '12-hour  (2:05 PM)' }) $cur['ClockFormat']
+
+# ---------- Appearance: accent color, card colors and size, graph scale ----------
+
+$script:page = $pages['Appearance']
+New-Header 'ACCENT COLOR' 10
 $presets = '6EB9AC', '4FC3F7', '6E9BFF', 'A98BFF', 'E879C9', 'FF7A90', 'F2564B', 'FF9F5A', 'FFC857', 'B5E36B', '5FD38D', '3CCBC0', 'C3CAD6', 'F2F5FA'
-New-Ctl Label 16 240 80 24 'Color' | Out-Null
-$tbHex = New-Ctl TextBox 100 240 120 24 ('#{0:X2}{1:X2}{2:X2}' -f $accRgb[0], $accRgb[1], $accRgb[2])
-$preview = New-Ctl Panel 232 240 28 24 ''
+New-Ctl Label 16 72 80 24 'Color' | Out-Null
+$tbHex = New-Ctl TextBox 100 72 120 24 ('#{0:X2}{1:X2}{2:X2}' -f $accRgb[0], $accRgb[1], $accRgb[2])
+$preview = New-Ctl Panel 232 72 28 24 ''
 $preview.BorderStyle = 'FixedSingle'
-$hint = New-Ctl Label 270 240 214 24 '#RRGGBB or R,G,B'
+$hint = New-Ctl Label 270 72 214 24 '#RRGGBB or R,G,B'
 $hint.ForeColor = $dim
 function Update-Preview {
     $c = ConvertTo-Rgb $tbHex.Text
@@ -300,16 +327,55 @@ function Update-Preview {
 $tbHex.Add_TextChanged({ Update-Preview })
 Update-Preview
 for ($k = 0; $k -lt $presets.Count; $k++) {
-    $b = New-Ctl Button (16 + $k * 34) 198 28 28 ''
+    $b = New-Ctl Button (16 + $k * 34) 34 28 28 ''
     $b.BackColor = [Drawing.ColorTranslator]::FromHtml('#' + $presets[$k])
     $b.FlatAppearance.BorderColor = $dim
     $b.Tag = '#' + $presets[$k]
     $b.Add_Click({ $tbHex.Text = $this.Tag })
 }
 
-New-Header 'CLOCK' 276
-New-Ctl Label 16 300 80 24 'Time' | Out-Null
-$cbClockFmt = New-ValueList 100 300 170 ([ordered]@{ '24' = '24-hour  (14:05)'; '12' = '12-hour  (2:05 PM)' }) $cur['ClockFormat']
+New-Header 'CARD COLORS AND SIZE  (↺ = follow the accent color)' 116
+$accentVars = [ordered]@{ CPU = 'AccentCPU'; GPU = 'AccentGPU'; RAM = 'AccentRAM'; Disk = 'AccentDisk'; Network = 'AccentNet' }
+$accentButtons = [ordered]@{}
+$cardModeVars = [ordered]@{ CPU = 'CardModeCPU'; GPU = 'CardModeGPU'; RAM = 'CardModeRAM'; Disk = 'CardModeDisk'; Network = 'CardModeNet' }
+$cardModeChecks = [ordered]@{}
+function Resolve-Accent([string]$v) {
+    $rgb = ConvertTo-Rgb $v
+    if (-not $rgb) { $rgb = $accRgb }
+    $rgb
+}
+for ($i = 0; $i -lt $accentVars.Count; $i++) {
+    $name = @($accentVars.Keys)[$i]; $key = $accentVars[$name]
+    $y = 144 + $i * 28   # one row per card: name, color, reset, size
+    New-Ctl Label 16 $y 80 24 $name | Out-Null
+    $b = New-Ctl Button 100 $y 30 24 ''
+    $b.FlatAppearance.BorderColor = $dim; $b.Tag = $key
+    $rgb = Resolve-Accent $cur[$key]
+    $b.BackColor = [Drawing.Color]::FromArgb($rgb[0], $rgb[1], $rgb[2])
+    $tip.SetToolTip($b, "Choose $name chart color. Right-click to follow the global accent.")
+    $b.Add_Click({
+        $d = New-Object Windows.Forms.ColorDialog
+        $d.FullOpen = $true; $d.Color = $this.BackColor
+        if ($d.ShowDialog($form) -eq 'OK') { $this.BackColor = $d.Color; $this.Text = '•' }
+        $d.Dispose()
+    })
+    $b.Add_MouseUp({ param($s, $e) if ($e.Button -eq 'Right') { $s.BackColor = $accColor; $s.Text = '' } })
+    $reset = New-Ctl Button 136 $y 26 24 '↺'
+    $reset.FlatAppearance.BorderSize = 0; $reset.BackColor = $bg; $reset.ForeColor = $accColor
+    $tip.SetToolTip($reset, "Use global accent for $name")
+    $reset.Tag = $b
+    $reset.Add_Click({ $this.Tag.BackColor = $accColor; $this.Tag.Text = '' })
+    $accentButtons[$key] = $b
+    $cb = New-Ctl CheckBox 176 $y 300 24 'Full card, with history graph'
+    $tip.SetToolTip($cb, 'Show the full 128 px card with its history graph.')
+    $modeKey = $cardModeVars[$name]
+    $cb.Checked = ([string]$cur[$modeKey] -eq '1'); $cb.Tag = $modeKey
+    $cardModeChecks[$modeKey] = $cb
+}
+
+New-Header 'GRAPHS  (CPU, GPU, disks)' 296
+New-Ctl Label 16 320 80 24 'Scale' | Out-Null
+$cbGraph = New-ValueList 100 320 290 ([ordered]@{ '20' = 'Zoom in when idle (top at 20% or more)'; '100' = 'Always 0-100%' }) $cur['GraphFloor']
 
 # ---------- Clocks: two world clocks ----------
 
@@ -358,7 +424,7 @@ $cardsOn = Get-VarList 'CardsOn'
 $cardsOff = Get-VarList 'CardsOff'
 
 New-Header 'CARDS  (a card that is off costs nothing)' 10
-$lv = New-Ctl ListView 16 34 468 244 ''
+$lv = New-Ctl ListView 16 34 468 300 ''
 $lv.View = 'Details'; $lv.CheckBoxes = $true; $lv.FullRowSelect = $true; $lv.HeaderStyle = 'Nonclickable'
 $lv.BackColor = $fieldBg; $lv.ForeColor = $fg; $lv.BorderStyle = 'FixedSingle'
 $lv.Columns.Add('Card', (Scale 170)) | Out-Null
@@ -374,47 +440,7 @@ foreach ($d in $catalog | Where-Object { -not $_.Drive }) {
 }
 $lv.Add_ItemCheck({ param($s, $e) if ($s.Items[$e.Index].Tag.Required) { $e.NewValue = 'Checked' } })
 
-New-Header 'CHART ACCENTS  (reset = follow global)' 288
-$accentVars = [ordered]@{ CPU = 'AccentCPU'; GPU = 'AccentGPU'; RAM = 'AccentRAM'; Disk = 'AccentDisk'; Network = 'AccentNet' }
-$accentButtons = [ordered]@{}
-$cardModeVars = [ordered]@{ CPU = 'CardModeCPU'; GPU = 'CardModeGPU'; RAM = 'CardModeRAM'; Disk = 'CardModeDisk'; Network = 'CardModeNet' }
-$cardModeChecks = [ordered]@{}
-function Resolve-Accent([string]$v) {
-    $rgb = ConvertTo-Rgb $v
-    if (-not $rgb) { $rgb = $accRgb }
-    $rgb
-}
-for ($i = 0; $i -lt $accentVars.Count; $i++) {
-    $name = @($accentVars.Keys)[$i]; $key = $accentVars[$name]
-    $x = 16 + $i * 94
-    New-Ctl Label $x 310 48 22 $name | Out-Null
-    $b = New-Ctl Button ($x + 46) 308 30 24 ''
-    $b.FlatAppearance.BorderColor = $dim; $b.Tag = $key
-    $rgb = Resolve-Accent $cur[$key]
-    $b.BackColor = [Drawing.Color]::FromArgb($rgb[0], $rgb[1], $rgb[2])
-    $tip.SetToolTip($b, "Choose $name chart color. Right-click to follow the global accent.")
-    $b.Add_Click({
-        $d = New-Object Windows.Forms.ColorDialog
-        $d.FullOpen = $true; $d.Color = $this.BackColor
-        if ($d.ShowDialog($form) -eq 'OK') { $this.BackColor = $d.Color; $this.Text = '•' }
-        $d.Dispose()
-    })
-    $b.Add_MouseUp({ param($s, $e) if ($e.Button -eq 'Right') { $s.BackColor = $accColor; $s.Text = '' } })
-    $reset = New-Ctl Button ($x + 2) 332 26 18 '↺'
-    $reset.FlatAppearance.BorderSize = 0; $reset.BackColor = $bg; $reset.ForeColor = $accColor
-    $tip.SetToolTip($reset, "Use global accent for $name")
-    $reset.Tag = $b
-    $reset.Add_Click({ $this.Tag.BackColor = $accColor; $this.Tag.Text = '' })
-    $accentButtons[$key] = $b
-    $cbW = if ($name -eq 'Network') { 70 } else { 62 }
-    $cb = New-Ctl CheckBox ($x + 30) 332 $cbW 18 'Full'
-    $tip.SetToolTip($cb, 'Show the full 128 px card with its history graph.')
-    $modeKey = $cardModeVars[$name]
-    $cb.Checked = ([string]$cur[$modeKey] -eq '1'); $cb.Tag = $modeKey
-    $cardModeChecks[$modeKey] = $cb
-}
-
-New-Header 'DISKS  (one card per drive)' 356
+New-Header 'DISKS  (one card per drive)' 346
 $drives = [ordered]@{ '' = '(off)' }
 foreach ($dr in [IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady -and $_.DriveType -in 'Fixed', 'Removable', 'Network' }) {
     $label = if ($dr.VolumeLabel) { " $($dr.VolumeLabel)" } else { '' }
@@ -426,7 +452,7 @@ for ($n = 1; $n -le 4; $n++) {
     $v = [string]$cur["Disk$n"]
     if ($v -and -not $items.Contains($v)) { $items[$v] = "$v  (not connected)" }
     $x = if ($n % 2) { 16 } else { 258 }
-    $y = 380 + [Math]::Floor(($n - 1) / 2) * 32
+    $y = 370 + [Math]::Floor(($n - 1) / 2) * 32
     New-Ctl Label $x $y 50 24 "Disk $n" | Out-Null
     $diskLists += New-ValueList ($x + 54) $y 172 $items $v
 }
@@ -487,8 +513,8 @@ $script:lockPendingUntil = [DateTime]::MinValue
 New-Header 'EDIT MODE' 10
 $lblLock = New-Ctl Label 16 34 468 24 ''
 $btnLock = New-Ctl Button 16 64 220 32 ''
-$hintLock = New-Ctl Label 16 104 468 40 ('While unlocked every card has an accent border: drag them where you want. ' +
-    'Locking snaps them to the 8 px grid and saves the positions for this monitor arrangement.')
+$hintLock = New-Ctl Label 16 104 468 40 ('Unlocked, every card gets an accent border: drag them anywhere. ' +
+    'Locking saves the positions for this monitor setup.')
 $hintLock.ForeColor = $dim; $hintLock.TextAlign = 'TopLeft'
 
 function Update-LayoutPage([bool]$locked) {
@@ -530,6 +556,10 @@ $tip.SetToolTip($btnReset, 'Forget the saved positions for this monitor setup an
 New-Header 'MONITORS' 228
 $lblMon = New-Ctl Label 16 252 468 44 ''
 $lblMon.ForeColor = $dim; $lblMon.TextAlign = 'TopLeft'
+
+New-Header 'SNAPPING' 304
+$cbSnap = New-Ctl CheckBox 16 328 468 24 'Snap cards to the 8 px grid and to their neighbours when locking'
+$cbSnap.Checked = ($cur['LayoutSnap'] -ne '0')
 
 # Follows a lock or unlock done from a card's menu while this window is open. Runs only while the page is shown.
 $lockTimer = New-Object Windows.Forms.Timer
@@ -624,10 +654,20 @@ $about.ForeColor = $dim; $about.TextAlign = 'TopLeft'
 $script:page = $form
 $status = New-Ctl Label 152 456 186 24 ''
 $status.ForeColor = $dim
+$footerLine = New-Ctl Panel 136 444 504 1 ''
+$footerLine.BackColor = $lineColor
 $btnApply = New-Ctl Button 344 454 92 28 'Apply'
+$btnApply.BackColor = $accColor; $btnApply.ForeColor = $bg; $btnApply.FlatAppearance.BorderSize = 0
+$btnApply.Font = $headerFont
 $btnRevert = New-Ctl Button 442 454 92 28 'Revert'
 $btnClose = New-Ctl Button 540 454 92 28 'Close'
-$tip.SetToolTip($btnApply, 'Save and show the changes. The window stays open.')
+# Ctrl+S applies, Esc closes
+$form.Add_KeyDown({
+    param($s, $e)
+    if ($e.Control -and $e.KeyCode -eq 'S') { $btnApply.PerformClick(); $e.SuppressKeyPress = $true }
+    elseif ($e.KeyCode -eq 'Escape') { $form.Close() }
+})
+$tip.SetToolTip($btnApply, 'Save and show the changes (Ctrl+S). The window stays open.')
 $tip.SetToolTip($btnRevert, 'Throw away the changes not applied yet (back to the saved values).')
 $btnClose.Add_Click({ $form.Close() })
 $form.Add_FormClosing({
@@ -647,6 +687,7 @@ function Select-Value($combo, [string]$value) {
 function Set-Controls($v) {
     $tbSearch.Text = ''; $tbName.Text = $v['LocationName']; $tbLat.Text = $v['Latitude']; $tbLon.Text = $v['Longitude']
     Select-Value $cbTemp $v['UnitTemp']; Select-Value $cbWind $v['UnitWind']; Select-Value $cbClocks $v['WorldClocks']; Select-Value $cbClockFmt $v['ClockFormat']
+    Select-Value $cbGraph $v['GraphFloor']; $cbSnap.Checked = ($v['LayoutSnap'] -ne '0')
     $rgb = ConvertTo-Rgb $v['AccentColor']
     if ($rgb) { $tbHex.Text = '#{0:X2}{1:X2}{2:X2}' -f $rgb[0], $rgb[1], $rgb[2] }
     foreach ($k in $accentButtons.Keys) {
@@ -702,6 +743,7 @@ $btnApply.Add_Click({
         UnitTemp = $cbTemp.Tag[$cbTemp.SelectedIndex]; UnitWind = $cbWind.Tag[$cbWind.SelectedIndex]
         WorldClocks = $cbClocks.Tag[$cbClocks.SelectedIndex]
         ClockFormat = $cbClockFmt.Tag[$cbClockFmt.SelectedIndex]
+        GraphFloor = $cbGraph.Tag[$cbGraph.SelectedIndex]; LayoutSnap = $(if ($cbSnap.Checked) { '1' } else { '0' })
     }
     foreach ($key in $cardModeChecks.Keys) { $new[$key] = if ($cardModeChecks[$key].Checked) { '1' } else { '0' } }
     foreach ($key in $accentButtons.Keys) {
@@ -747,6 +789,7 @@ $btnApply.Add_Click({
             'Slate\Weather', 'Slate\WeatherDetails', 'Slate\SunMoon' | ForEach-Object { & $rm '!Refresh' $_ }
         }
         if ($changed | Where-Object { $_ -match '^World' }) { & $rm '!Refresh' 'Slate\WorldClock' }
+        if ($changed -contains 'GraphFloor') { 'CPU', 'GPU', 'Disk', 'Disk2', 'Disk3', 'Disk4' | ForEach-Object { & $rm '!Refresh' "Slate\$_" } }
         if ($changed -contains 'ClockFormat') { 'Slate\Clock', 'Slate\DesktopClock', 'Slate\WorldClock' | ForEach-Object { & $rm '!Refresh' $_ } }
         $modeRefresh = @()
         if ($changed -contains 'CardModeCPU') { $modeRefresh += 'Slate\CPU' }
@@ -775,4 +818,9 @@ $btnApply.Add_Click({
 })
 
 Show-Page 'General'
+$form.ResumeLayout()
+# Windows creates a page's control handles the first time it is shown, which made the first visit of each page
+# lag (70-220 ms). Create them right after the window is up instead, while the user reads the first page.
+function Initialize-Handles($c) { $null = $c.Handle; foreach ($x in $c.Controls) { Initialize-Handles $x } }
+$form.Add_Shown({ $form.BeginInvoke([Action]{ foreach ($p in $pages.Values) { Initialize-Handles $p } }) | Out-Null })
 [void]$form.ShowDialog()

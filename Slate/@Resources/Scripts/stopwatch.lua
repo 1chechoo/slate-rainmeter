@@ -2,6 +2,9 @@ local elapsed = 0
 local startedClock = nil
 local running = false
 local lapCount = 0
+local lastKick = 0
+-- shortcut: os.clock() is C clock(), a 32-bit ms count since Rainmeter started; after ~24.8 days of
+-- Rainmeter uptime it returns -1 and the stopwatch stops counting. Restart Rainmeter if it ever does.
 
 local function formatTime(sec)
   local totalCentis = math.floor(sec * 100 + 0.5)
@@ -26,7 +29,7 @@ end
 local function syncUI(status)
   local sec = currentSeconds()
   local pct = math.floor(((sec % 60) / 60) * 100 + 0.5)
-  SKIN:Bang('!SetOption', 'Rainmeter', 'Update', running and '100' or '5000')
+  SKIN:Bang('!CommandMeasure', 'MeasureTick', running and 'Execute 1' or 'Stop 1')
   SKIN:Bang('!SetVariable', 'StopwatchStatus', status)
   SKIN:Bang('!SetVariable', 'StopwatchPct', tostring(pct))
   SKIN:Bang('!SetVariable', 'StopwatchIcon', running and 'Pause.png' or 'Play.png')
@@ -42,6 +45,11 @@ end
 function Update()
   local sec = currentSeconds()
   if running then
+    -- Keep the 100 ms tick alive, once a second only: Tick itself calls this Update every 100 ms
+    if os.time() ~= lastKick then
+      lastKick = os.time()
+      SKIN:Bang('!CommandMeasure', 'MeasureTick', 'Execute 1')
+    end
     local pct = math.floor(((sec % 60) / 60) * 100 + 0.5)
     SKIN:Bang('!SetVariable', 'StopwatchPct', tostring(pct))
   end

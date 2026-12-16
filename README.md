@@ -28,7 +28,7 @@ Areas that show private data (mail, tickets, notes, spend) are blurred in the sc
 | | |
 | :--- | :--- |
 | **26 modular skins** | 15 `Home` skins (clock, quotes, spectrum visualizer, weather, sun & moon, calendar, CPU, RAM, GPU, disk, network, media, volume) plus 11 optional `Work` cards. |
-| **No external daemons** | CPU, RAM, disk and network come from native Windows counters through Rainmeter. The GPU is read with the NVIDIA driver's own `nvidia-smi`, or with the Windows GPU counters on AMD and Intel. No HWiNFO or AIDA64. |
+| **No external daemons** | CPU, RAM, disk and network come from native Windows counters through Rainmeter. The GPU (any vendor) is read from the Windows GPU counters, like Task Manager. No HWiNFO or AIDA64. |
 | **Settings window** | Right-click the big clock → **Slate settings…** to set your location (with city search), two world clocks, the accent color and the units (metric, imperial or automatic from your Windows region). See [Settings](#-settings). |
 | **Accent color** | 14 ready-made swatches or any `#RRGGBB` / `R,G,B` value. Every card, graph, icon and the visualizer follow it. |
 | **Multi-monitor layout engine** | Detects monitor changes on its own, scales correctly on mixed-DPI setups (for example 4K at 150% plus a 1080p/1200p laptop panel), and can be realigned, saved, reset or locked from a menu. |
@@ -107,13 +107,14 @@ Right-click the **big clock** (or the small clock card) and choose **Slate setti
 
 <p align="center"><img src="docs/images/settings.png" alt="Slate settings window" width="440"></p>
 
-Every card's right-click menu has **Slate settings…** and **Lock / unlock layout**. The window has six pages: **General** (location, units, accent color, 12/24-hour clock), **Clocks** (world clocks), **Cards** (cards, disk drives, per-card colors and graph modes), **Extras**, **Layout** and **About** (author, project links, credits and updates).
+Every card's right-click menu has **Slate settings…** and **Lock / unlock layout**. The window has seven pages: **General** (location, units, 12/24-hour clock), **Appearance** (accent color, per-card colors and full/slim size, graph scale), **Clocks** (world clocks), **Cards** (which cards are on, disk drives), **Extras**, **Layout** and **About** (author, project links, credits and updates). **Ctrl+S** applies, **Esc** closes.
 
 | Section | What you can set |
 | :--- | :--- |
 | **Location** | Type a city and press **Find**. Slate looks it up (Open-Meteo geocoding), lets you pick when several places match, and fills in the name, latitude and longitude used by the weather, details and sun/moon cards. |
-| **Cards** | Tick the cards you want; a card that is off is deactivated and costs nothing. Work cards are off by default. Up to four **Disk** cards, one drive each. Set independent accents and switch CPU / GPU / RAM / Disk / Network between 64 px slim and 128 px full graph modes. |
-| **Layout** | **Unlock to drag** gives the cards an accent border; **Lock and save positions** snaps and saves them. Realign, Save positions and Reset to default are here too. |
+| **Cards** | Tick the cards you want; a card that is off is deactivated and costs nothing. Work cards are off by default. Up to four **Disk** cards, one drive each. |
+| **Appearance** | Accent color, a color per chart card (CPU / GPU / RAM / Disk / Network) and its size (64 px slim or 128 px full with a history graph), and the graph scale (zoom in when idle, or always 0–100%). |
+| **Layout** | **Unlock to drag** gives the cards an accent border; **Lock and save positions** saves them (snapping to the 8 px grid unless **Snapping** is off). Realign, Save positions and Reset to default are here too. |
 | **World clocks** | One city with a globe, or two side by side, each with a city, a short label, a UTC offset (`5.5`, `-8` or `+5:30`) and an optional daylight-saving flag. **Find zone** fills them in from a city name. |
 | **Accent color** | Click a swatch, or type any `#RRGGBB`, `#RGB` or `R,G,B`. The preview square shows the result before you apply it. |
 | **Units** | Temperature (°C / °F) and wind speed (km/h, mph, m/s, knots). **Auto** (the default) follows the *Measurement system* of your Windows region: U.S. gives °F and mph, metric gives °C and km/h. |
@@ -212,7 +213,7 @@ Slate is meant to disappear into the background. The main rules:
 | Rule | Example |
 | :--- | :--- |
 | Never poll with a new process when a built-in will do | Monitor changes are detected with Rainmeter variables, not by launching PowerShell every few seconds. |
-| Throttle expensive probes | `nvidia-smi` runs every 3 s, Bluetooth every 3 min, cloud fetchers every 5–15 min. |
+| Throttle expensive probes | GPU counters every 3 s from one background process, Bluetooth every 3 min, cloud fetchers every 5–15 min. |
 | Only redraw when something changed | The media card redraws once per 15 s in standby; the visualizer skips frames when bars do not move. |
 | Sleep when idle | The visualizer drops to 2 updates per second when silent; the stopwatch to one every 5 s when stopped. |
 | Keep static things static | The AI model sheet never updates; calendar and weather fetch on long intervals. |
@@ -228,7 +229,7 @@ flowchart LR
     subgraph Native["Windows / Rainmeter plugins"]
         Perf["UsageMonitor · SysInfo · Power<br/>CPU, RAM, disk, network, battery"]
         Audio["AudioLevel · Win7Audio · NowPlaying<br/>visualizer, volume, media"]
-        GPU["nvidia-smi or GPU counters<br/>GPU load and VRAM"]
+        GPU["Windows GPU counters<br/>GPU load and VRAM"]
     end
     subgraph Public["Keyless public APIs"]
         Meteo["Open-Meteo<br/>weather, sun, geocoding"]

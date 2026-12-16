@@ -85,7 +85,10 @@ Colors are `R,G,B` (`R,G,B,A` for fills).
 
 | Variable | Default | Notes |
 | :--- | :--- | :--- |
-| `GPUTotalMB` | `12282` | Fallback VRAM size, used when Windows does not report the card's VRAM. |
+| `GPUTotalMB` | `0` | Fallback VRAM size in MB, used when Windows does not report the card's VRAM. `0` = unknown (the VRAM bar stays empty). |
+| `GPUAdapter` | empty | Part of the GPU name to force a card, e.g. `9070` or `AMD`. Empty = the card with the most VRAM that is really live. |
+| `GraphFloor` | `20` | Lowest top of the CPU, GPU and disk graphs, in %. `20` zooms in when idle; `100` always shows 0–100%. Settings window > Appearance. |
+| `LayoutSnap` | `1` | `1`: locking snaps cards to the 8 px grid and their neighbours. `0`: they stay exactly where you dropped them. Settings window > Layout. |
 | `VizBands`, `VizBarW`, `VizBarGap` | `32`, `8`, `3` | Easiest to set from the visualizer's right-click presets. |
 | `VizHeight` | `72` | Maximum bar height in pixels. |
 | `VizPeakHold` | `1` | `0` hides the peak markers. |
@@ -106,4 +109,4 @@ Colors are `R,G,B` (`R,G,B,A` for fills).
 
 ## What survives an update
 
-The in-app updater replaces the skin files, then restores these keys from your old `variables.inc`: `Latitude`, `Longitude`, `LocationName`, `UnitTemp`, `UnitWind`, `WorldClocks`, `CardsOn`, `CardsOff`, `Disk1`..`Disk4`, the extra-card keys above, `WorldCity1/2`, `WorldSub1/2`, `WorldTZ1/2`, `WorldDST1/2`, `ClockFormat`, `CardModeCPU`, `CardModeGPU`, `CardModeRAM`, `CardModeDisk`, `CardModeNet`, `AccentColor`, `AccentFill`, `AccentCPU`, `AccentCPUFill`, `AccentGPU`, `AccentGPUFill`, `AccentRAM`, `AccentDisk`, `AccentDiskFill`, `AccentNet`, `AccentNetFill`, `GPUTotalMB`, `VizBands`, `VizBarW`, `VizBarGap`. Other edits to `variables.inc` (colors, fonts, other visualizer values) are overwritten, so keep a copy if you changed them. Running `deploy.ps1` from the repo overwrites the file, except the card choices (`CardsOn`, `CardsOff`, `Disk1`..`Disk4`), which it keeps like the window positions. `deploy.ps1 -ProfileName Work` also turns all Work cards on.
+The in-app updater checks the download against the SHA-256 that GitHub publishes for the release zip, replaces the skin files, then restores every value from your old `variables.inc` except the ones the release owns: `SlateVersion`, `SlateRepo`, `TimeFormat12/24`, `CardColor`, `CardStroke`, `CardBevel`, `GraphBorder`, `BarTrack`, `TextPrimary`, `TextSecondary`, `TextFaint` and the `Font*` keys. Keep a copy if you changed those. Your `Data\quotes.txt` is never replaced. In a git checkout the updater does nothing: use `git pull`. Running `deploy.ps1` from the repo overwrites the file, except the card choices (`CardsOn`, `CardsOff`, `Disk1`..`Disk4`), which it keeps like the window positions. `deploy.ps1 -ProfileName Work` also turns all Work cards on.

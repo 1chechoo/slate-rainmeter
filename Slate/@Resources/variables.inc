@@ -37,7 +37,7 @@ TimeFormat12=%#I:%M
 ; --- Cores (R,G,B,A - paleta Retro-Futurista / Cyber-Sage) ---
 AccentColor=110,185,172
 AccentFill=110,185,172,42
-; Per-card chart accents. Defaults follow the global accent.
+; Per-card chart accents (settings window > Appearance). Defaults follow the global accent.
 AccentCPU=#AccentColor#
 AccentCPUFill=#AccentFill#
 AccentGPU=#AccentColor#
@@ -106,7 +106,16 @@ ShortcutName6=
 ShortcutPath6=
 
 ; --- Hardware ---
-GPUTotalMB=12282
+; GPUTotalMB: fallback VRAM size when Windows does not report it. 0 = unknown.
+GPUTotalMB=0
+; GPUAdapter: force a card by part of its name (e.g. 9070 or AMD). Empty = automatic.
+GPUAdapter=
+
+; --- Graphs (CPU, GPU, disks): lowest top of the graph in %. 20 = zoom in when idle, 100 = always 0-100% ---
+GraphFloor=20
+
+; --- Layout: 1 = locking snaps cards to the 8 px grid / neighbours, 0 = keep them where dropped ---
+LayoutSnap=1
 
 ; --- Visualizer (VU Meter Bar) ---
 ; VizBands: numero de colunas (ex: 16, 24, 32, 48). Se mudar, rode deploy.ps1

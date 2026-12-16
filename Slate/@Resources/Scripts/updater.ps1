@@ -28,6 +28,27 @@ function Convert-SkinToUtf16 {
     }
 }
 
+# variables.inc keys the release owns: an update always brings their new value. Every other key is the user's.
+$releaseKeys = '^(SlateVersion|SlateRepo|TimeFormat\d+|CardColor|CardStroke|CardBevel|GraphBorder|TextPrimary|TextSecondary|TextFaint|BarTrack|Font\w+)$'
+
+# key -> value of every user key in a variables.inc text
+function Get-UserVars([string]$text) {
+    $vars = [ordered]@{}
+    foreach ($m in [regex]::Matches($text, '(?m)^([A-Za-z0-9_]+)=([^\r\n]*)')) {
+        if ($m.Groups[1].Value -notmatch $releaseKeys) { $vars[$m.Groups[1].Value] = $m.Groups[2].Value }
+    }
+    $vars
+}
+
+# Puts the user's values into the new release's variables.inc; keys the new file no longer has are dropped
+function Merge-UserVars([string]$newText, $userVars) {
+    foreach ($k in $userVars.Keys) {
+        $line = "$k=$($userVars[$k])"
+        $newText = [regex]::Replace($newText, "(?m)^$k=[^\r\n]*", [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $line })
+    }
+    $newText
+}
+
 # Resolve installed Slate folder and current version
 $skinDir = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $varsInc = Join-Path $skinDir '@Resources\Variables.inc'
@@ -151,20 +172,18 @@ if ($Action -eq 'Apply') {
     & $rm '!UpdateMeter' '*' 'Slate\Clock'
     & $rm '!Redraw' 'Slate\Clock'
 
-    # Backup user-customizable Variables keys from installed Variables.inc before overwriting
-    $preserveKeys = @('Latitude', 'Longitude', 'LocationName', 'UnitTemp', 'WorldCity1', 'WorldSub1', 'WorldTZ1', 'WorldCity2', 'WorldTZ2', 'WorldDST2', 'WorldDST1', 'WorldSub2', 'UnitWind', 'WorldClocks', 'ClockFormat', 'CardsOn', 'CardsOff', 'Disk1', 'Disk2', 'Disk3', 'Disk4', 'PingHost', 'AqiScale', 'CountdownDate1', 'CountdownName1', 'CountdownDate2', 'CountdownName2', 'CountdownDate3', 'CountdownName3', 'ShortcutName1', 'ShortcutPath1', 'ShortcutName2', 'ShortcutPath2', 'ShortcutName3', 'ShortcutPath3', 'ShortcutName4', 'ShortcutPath4', 'ShortcutName5', 'ShortcutPath5', 'ShortcutName6', 'ShortcutPath6', 'AccentColor', 'AccentFill', 'AccentCPU', 'AccentCPUFill', 'AccentGPU', 'AccentGPUFill', 'AccentRAM', 'AccentDisk', 'AccentDiskFill', 'AccentNet', 'AccentNetFill', 'CardModeCPU', 'CardModeGPU', 'CardModeRAM', 'CardModeDisk', 'CardModeNet', 'GPUTotalMB', 'VizBands', 'VizBarW', 'VizBarGap')
-    $userVars = @{}
-    if (Test-Path $varsInc) {
-        foreach ($line in [System.IO.File]::ReadAllLines($varsInc)) {
-            if ($line -match '^([A-Za-z0-9_]+)=(.*)$') {
-                $k = $Matches[1]
-                if ($preserveKeys -contains $k) { $userVars[$k] = $Matches[2] }
-            }
-        }
+    # A git checkout is updated with git: /MIR below would wipe uncommitted work in it
+    if (Test-Path (Join-Path $skinDir '..\.git')) {
+        Write-Log 'Apply: skipped, the skin folder is a git checkout'
+        Show-ClockFlash 'GIT CHECKOUT: USE GIT PULL'
+        exit 1
     }
 
-    # Fetch latest release info to make sure we have the right download URL
-    $zipUrl = $cached.zipUrl
+    # Keep every user value from the installed Variables.inc; only the release-owned keys take the new value
+    $userVars = Get-UserVars $(if (Test-Path $varsInc) { [System.IO.File]::ReadAllText($varsInc) } else { '' })
+
+    # Fresh release info: the zip and its SHA-256 (GitHub publishes a "digest" for every release asset)
+    $zipUrl = ''; $zipHash = ''
     $targetVer = $cached.latestVersion
     try {
         $headers = @{ 'User-Agent' = 'Slate-Rainmeter-Updater/3.0'; 'Accept' = 'application/vnd.github+json' }
@@ -172,12 +191,16 @@ if ($Action -eq 'Apply') {
         if ($rel -and $rel.tag_name) {
             $targetVer = ($rel.tag_name -replace '^v','').Trim()
             $asset = $rel.assets | Where-Object { $_.name -match '\.zip$' } | Select-Object -First 1
-            $zipUrl = if ($asset) { [string]$asset.browser_download_url } else { [string]$rel.zipball_url }
+            if ($asset -and ([string]$asset.digest) -match '^sha256:([0-9a-fA-F]{64})$') {
+                $zipUrl = [string]$asset.browser_download_url
+                $zipHash = $Matches[1]
+            }
         }
-    } catch {}
+    } catch { Write-Log "Apply: release lookup failed: $($_.Exception.Message)" }
 
+    # No verified zip, no update: the copy below replaces the whole skin folder
     if (-not $zipUrl) {
-        Write-Log 'Apply: no download URL'
+        Write-Log 'Apply: no zip asset with a sha256 digest'
         Show-ClockFlash 'UPDATE FAILED'
         exit 1
     }
@@ -188,6 +211,8 @@ if ($Action -eq 'Apply') {
 
     try {
         Invoke-WebRequest -Uri $zipUrl -OutFile $zipFile -UseBasicParsing -TimeoutSec 30
+        $got = (Get-FileHash -Path $zipFile -Algorithm SHA256).Hash
+        if ($got -ne $zipHash.ToUpperInvariant()) { throw "zip sha256 $got does not match the release digest $zipHash" }
         Expand-Archive -Path $zipFile -DestinationPath $tmpDir -Force
 
         # Find extracted Slate skin directory
@@ -203,17 +228,14 @@ if ($Action -eq 'Apply') {
         }
 
         if ($extractedSlate) {
+            # /MIR drops files a release removed. /XF: quotes.txt is the user's own list, never replaced or deleted.
             # /R /W: a locked file must fail fast, not retry for days (robocopy default is 1,000,000 x 30 s)
-            robocopy $extractedSlate.FullName $skinDir /MIR /R:2 /W:1 /NJH /NJS /NDL /NFL | Out-Null
+            robocopy $extractedSlate.FullName $skinDir /MIR /XF quotes.txt /R:2 /W:1 /NJH /NJS /NDL /NFL | Out-Null
             $rc = $LASTEXITCODE
 
             # Restore user's personal variables into the new Variables.inc (also after a partial copy)
             if ((Test-Path $varsInc) -and $userVars.Count -gt 0) {
-                $vText = [System.IO.File]::ReadAllText($varsInc)
-                foreach ($k in $userVars.Keys) {
-                    $line = "$k=$($userVars[$k])"
-                    $vText = [regex]::Replace($vText, "(?m)^$k=[^\r\n]*", [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $line })
-                }
+                $vText = Merge-UserVars ([System.IO.File]::ReadAllText($varsInc)) $userVars
                 [System.IO.File]::WriteAllText($varsInc, $vText, [System.Text.Encoding]::Unicode)
             }
 

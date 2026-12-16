@@ -45,9 +45,10 @@ Install [Oxanium](https://fonts.google.com/specimen/Oxanium) and [Geist Mono](ht
 
 ## GPU card shows 0% or the wrong GPU
 
-- **NVIDIA:** the card uses `C:\Windows\System32\nvidia-smi.exe`, which comes with the driver. Run `nvidia-smi` in a terminal to confirm it works.
-- **AMD and Intel:** the card reads the Windows GPU counters (the same ones Task Manager uses). Check that the *GPU* tab shows activity in Task Manager. Needs Windows 10 1709+ and a WDDM 2.0+ driver.
-- **Laptop with two GPUs:** the card shows the one with the most dedicated VRAM (the discrete card). If the GPU name or VRAM size is wrong, set `GPUTotalMB` in `variables.inc`.
+- **Any GPU (NVIDIA, AMD, Intel, Qualcomm...):** the card reads the Windows GPU counters, the same numbers Task Manager shows in its *GPU* tab, through one small background `pwsh` (`gpu_sampler.ps1`). If Task Manager shows activity and the card does not, check that PowerShell 7 (`pwsh`) is installed. Needs Windows 10 1709+ and a WDDM 2.0+ driver.
+- **Laptop with two GPUs:** the card shows the one with the most dedicated VRAM (the discrete card). If the VRAM size is wrong, set `GPUTotalMB` in `variables.inc`.
+- **Wrong card picked** (for example an old NVIDIA card, or the NVIDIA audio driver on an AMD machine): set `GPUAdapter` in `variables.inc` to part of the right name, such as `9070` or `AMD`, then refresh. Without it, the card already skips registry entries of cards that are no longer in the machine.
+- **Integrated GPU (laptop without a discrete card):** the memory bar counts the shared system RAM the GPU uses, like Task Manager.
 
 ## Weather or sun/moon are empty
 

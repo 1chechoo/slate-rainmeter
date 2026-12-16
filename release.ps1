@@ -8,6 +8,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# -Push stages all of Slate: unrelated uncommitted edits would ship inside the release commit
+if ($Push -and (git -C $PSScriptRoot status --porcelain)) {
+    throw 'Working tree is not clean. Commit or stash your changes before releasing.'
+}
 $verFile = Join-Path $PSScriptRoot 'VERSION'
 $varsInc = Join-Path $PSScriptRoot 'Slate\@Resources\Variables.inc'
 

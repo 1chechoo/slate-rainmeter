@@ -10,7 +10,7 @@
 @{
     Cards = @(
         @{ Id = 'DesktopClock';      Ini = 'DesktopClock.ini';   Name = 'Desktop clock';     Group = 'Home'; Col = 'left';  W = 760; H = 240; On = $true;  Cost = 'every 15 s' }
-        @{ Id = 'Visualizer';        Ini = 'Visualizer.ini';     Name = 'Audio visualizer';  Group = 'Home'; Col = 'left';  W = 352; H = 72;  On = $true;  Cost = '30 fps, 2 fps when silent' }
+        @{ Id = 'Visualizer';        Ini = 'Visualizer.ini';     Name = 'Audio visualizer';  Group = 'Home'; Col = 'left';  W = 352; H = 72;  On = $true;  Cost = '40 fps while audio plays' }
         @{ Id = 'Clock';             Ini = 'Clock.ini';          Name = 'Clock';             Group = 'Home'; Col = 1;       W = 256; H = 128; On = $true;  Cost = 'every 15 s'; Required = $true }
         @{ Id = 'WorldClock';        Ini = 'WorldClock.ini';     Name = 'World clocks';      Group = 'Home'; Col = 1;       W = 256; H = 64;  On = $true;  Cost = 'every 15 s' }
         @{ Id = 'Weather';           Ini = 'Weather.ini';        Name = 'Weather';           Group = 'Home'; Col = 1;       W = 256; H = 128; On = $true;  Cost = 'web, every 15 min' }

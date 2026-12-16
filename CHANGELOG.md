@@ -2,6 +2,27 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 3.4.0
+
+### Added
+- **Appearance page** in the settings window (accent color, per-card chart colors and full/slim size, graph scale). **Ctrl+S** applies, **Esc** closes.
+- **Graph scale** (`GraphFloor`): CPU, GPU and disk graphs zoom in when idle (default 20%) or always show 0-100%.
+- **Snapping off** (`LayoutSnap=0`, settings window > Layout): locking keeps cards exactly where you dropped them.
+- **GPU picker** (`GPUAdapter`): force a card by part of its name when Windows lists several.
+- Weather, Air quality and Public IP retry after 2 minutes when the network is not up yet at login.
+- Automated tests (`tests/`) run by GitHub Actions on every push.
+
+### Changed
+- **GPU card reads the Windows GPU counters for every vendor**, through one background `pwsh` (`gpu_sampler.ps1`) instead of `nvidia-smi` or a `typeperf` process per sample. Much cheaper, and it picks the right card on machines with stale driver entries. `GPUTotalMB` now defaults to `0` (unknown).
+- **Visualizer** runs at 40 fps with its own smoothing, and fully sleeps (band measures off) when silent.
+- **Updater** verifies the release zip against the SHA-256 GitHub publishes, keeps every user value in `variables.inc` (not only a fixed list), never replaces `quotes.txt`, and refuses to run on a git checkout.
+- **`get.ps1`** installs the latest release (not the `main` branch) and verifies its SHA-256.
+
+### Fixed
+- Saved card positions were lost when the taskbar was resized or auto-hidden; the layout key now depends on the monitor setup only (positions saved by 3.2.0 and older are still read).
+- Right-click menu actions of the big clock card (realign, save, reset, lock, settings) ran in the wrong skin.
+- Stopwatch ticked every 100 ms even when stopped, and the Work cards' fetchers showed an empty card when offline (VPN down) or garbled accents (`Reuni├│n`).
+
 ## 3.3.0
 
 ### Added

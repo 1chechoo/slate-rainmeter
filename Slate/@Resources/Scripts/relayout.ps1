@@ -150,7 +150,9 @@ $secondary = $screens | Where-Object { -not $_.Primary } | Select-Object -First 
 $sigParts = foreach ($s in ($screens | Sort-Object X, Y)) {
     "$($s.X),$($s.Y),$($s.Width)x$($s.Height),$($s.WorkX),$($s.WorkY),$($s.WorkWidth)x$($s.WorkHeight),$($s.Primary)"
 }
-$topologyKey = "M$($screens.Count)_" + ($sigParts -join '|')
+$legacyKey = "M$($screens.Count)_" + ($sigParts -join '|')   # layouts saved by v3.2.0 and older
+# Monitor setup only: a taskbar resize or auto-hide must not look like a new arrangement and lose the saved positions
+$topologyKey = "M$($screens.Count)_" + ((@($screens | Sort-Object X, Y | ForEach-Object { "$($_.X),$($_.Y),$($_.Width)x$($_.Height),$($_.Primary)" })) -join '|')
 
 # Default: locked = $true (protected from accidental drag; UNLOCKED is highlighted when active)
 $state = @{ locked = $true; lastTopology = ''; lastCards = '' }
@@ -293,7 +295,7 @@ function Update-ClockBadge([string]$statusText) {
     # Locked = subtle/faint; Unlocked = highlighted in Cyber-Sage Accent + open shackle!
     $lockColor   = if ($state.locked) { '155,164,178,105' } else { '#AccentColor#,255' }
     $shackleRightY = if ($state.locked) { '5' } else { '2' }
-    $lockTip     = if ($state.locked) { 'Cards LOCKED (click to unlock & drag)' } else { 'EDIT MODE: drag the cards, then click to lock (snaps to 8px gaps and saves the positions)' }
+    $lockTip     = if ($state.locked) { 'Cards LOCKED (click to unlock & drag)' } else { 'EDIT MODE: drag the cards, then click to lock (saves the positions; snaps to 8px gaps unless snapping is off in settings)' }
     & $rm '!SetVariable' 'LockColor' $lockColor 'Slate\Clock'
     & $rm '!SetVariable' 'LockShackleY' $shackleRightY 'Slate\Clock'
     & $rm '!SetVariable' 'LockTip' $lockTip 'Slate\Clock'
@@ -327,7 +329,8 @@ if ($migrateCards) {
 }
 # Snap to the 8px grid / neighbours, then remember the positions for this monitor arrangement
 function Save-Layout {
-    $posMap = Invoke-MagneticSnap
+    # LayoutSnap=0 (settings > Layout): keep the cards exactly where they were dropped
+    $posMap = if ($vars['LayoutSnap'] -eq '0') { Read-IniPositions } else { Invoke-MagneticSnap }
     $saved = @{}
     if (Test-Path $savedFile) {
         try {
@@ -387,7 +390,7 @@ if ($Action -eq 'Reset') {
             $saved = @{}
             $raw = Get-Content $savedFile -Raw | ConvertFrom-Json
             foreach ($p in $raw.PSObject.Properties) {
-                if ($p.Name -ne $topologyKey) { $saved[$p.Name] = $p.Value }
+                if ($p.Name -ne $topologyKey -and $p.Name -ne $legacyKey) { $saved[$p.Name] = $p.Value }
             }
             $saved | ConvertTo-Json -Depth 4 | Set-Content -Path $savedFile -Encoding UTF8
         } catch {}
@@ -414,6 +417,7 @@ if ($Action -eq 'Realign') {
         try {
             $raw = Get-Content $savedFile -Raw | ConvertFrom-Json
             $prop = $raw.PSObject.Properties[$topologyKey]
+            if (-not $prop) { $prop = $raw.PSObject.Properties[$legacyKey] }
             if ($prop) { $customPositions = $prop.Value }
         } catch {}
     }

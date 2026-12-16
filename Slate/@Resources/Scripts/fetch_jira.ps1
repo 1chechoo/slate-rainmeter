@@ -50,6 +50,8 @@ $header = @(
 )
 $all = $header + $lines
 if ($OutFile) {
+    # Offline (VPN down, timeout): keep the last good cache instead of painting an empty card
+    if ($status -eq 'OFFLINE' -and (Test-Path $OutFile)) { exit 0 }
     $dir = Split-Path -Parent $OutFile
     if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     [System.IO.File]::WriteAllLines($OutFile, $all, [System.Text.UTF8Encoding]::new($false))

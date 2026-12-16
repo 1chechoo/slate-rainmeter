@@ -230,6 +230,9 @@ for k, v in out.items():
     print(f'{k}={v}')
 '@
 
+# Python prints UTF-8; read it as UTF-8, not the console code page (else 'Reunión' becomes 'Reuni├│n')
+$env:PYTHONIOENCODING = 'utf-8'
+try { [Console]::OutputEncoding = [Text.UTF8Encoding]::new() } catch {}
 $lines = $pyCode | python - 2>$null
 if ($OutFile -and $lines) {
     $dir = Split-Path -Parent $OutFile

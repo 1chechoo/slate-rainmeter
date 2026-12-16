@@ -1,5 +1,4 @@
 local cachePath = nil
-local lastSignature = nil
 local tick = 0
 
 local function applyValues(map)
@@ -33,24 +32,12 @@ local function applyValues(map)
 end
 
 function ReadCache()
-  if not cachePath or cachePath == '' then return end
-  local f = io.open(cachePath, 'r')
-  if not f then return end
-  local raw = f:read('*a') or ''
-  f:close()
-  if raw == '' or raw == lastSignature then return end
-  lastSignature = raw
-
-  local map = {}
-  for line in raw:gmatch('[^\r\n]+') do
-    line = line:gsub('^\239\187\191', '')
-    local k, v = line:match('^([^=]+)=(.*)$')
-    if k and v then map[k] = v end
-  end
-  applyValues(map)
+  local map = ReadKeyValues(cachePath)
+  if map then applyValues(map) end
 end
 
 function Initialize()
+  dofile(SKIN:GetVariable('@') .. 'Scripts\\cache.lua')
   cachePath = SKIN:GetVariable('CostCachePath', '')
   ReadCache()
 end
