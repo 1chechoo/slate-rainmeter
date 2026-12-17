@@ -50,6 +50,7 @@ AccentDiskFill=#AccentFill#
 AccentNet=#AccentColor#
 AccentNetFill=#AccentFill#
 CardOpacity=55
+DisableCardBlur=0
 CardColor=26,28,34,140
 CardStroke=255,255,255,9
 CardBevel=255,255,255,20

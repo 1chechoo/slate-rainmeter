@@ -23,14 +23,16 @@ foreach ($fn in $ast.FindAll({ param($n) $n -is [System.Management.Automation.La
 $releaseKeys = ($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$releaseKeys' }, $true) |
     Select-Object -First 1).Right.Extent.Text.Trim("'")
 
-$old = "SlateVersion=3.2.0`r`nVizHeight=90`r`nFontMain=Mine`r`nShortcutPath1=C:\a `$1 b`r`nCardOpacity=37`r`nGone=1`r`n"
-$new = "SlateVersion=3.4.0`r`nVizHeight=72`r`nFontMain=Oxanium`r`nShortcutPath1=explorer.exe`r`nCardOpacity=55`r`nCardColor=26,28,34,140`r`nBrandNew=5`r`n"
+$old = "SlateVersion=3.2.0`r`nVizHeight=90`r`nFontMain=Mine`r`nShortcutPath1=C:\a `$1 b`r`nCardOpacity=37`r`nDisableCardBlur=1`r`nGone=1`r`n"
+$new = "SlateVersion=3.4.0`r`nVizHeight=72`r`nFontMain=Oxanium`r`nShortcutPath1=explorer.exe`r`nCardOpacity=55`r`nCardColor=26,28,34,140`r`nDisableCardBlur=0`r`nBrandNew=5`r`n"
 $merged = Merge-UserVars $new (Get-UserVars $old)
 Test-That 'updater keeps a user value' ($merged -match '(?m)^VizHeight=90\r?$') $merged
 Test-That 'updater takes the new version' ($merged -match '(?m)^SlateVersion=3\.4\.0\r?$') $merged
 Test-That 'updater takes release-owned fonts' ($merged -match '(?m)^FontMain=Oxanium\r?$') $merged
 Test-That 'updater keeps $ in values literally' ($merged.Contains('ShortcutPath1=C:\a $1 b')) $merged
 Test-That 'updater reapplies saved card opacity' ($merged -match '(?m)^CardColor=26,28,34,94\r?$') $merged
+Test-That 'updater preserves compatibility mode' ($merged -match '(?m)^DisableCardBlur=1\r?$') $merged
+Test-That 'updater keeps blur on for installations without a saved mode' ((Merge-UserVars $new (Get-UserVars 'CardOpacity=37')) -match '(?m)^DisableCardBlur=0\r?$') $merged
 Test-That 'updater keeps keys new in the release' ($merged -match '(?m)^BrandNew=5\r?$') $merged
 Test-That 'updater drops keys the release removed' (-not ($merged -match '(?m)^Gone=')) $merged
 
@@ -45,6 +47,7 @@ Test-That 'realign disables SnapEdges before Move' ($snapBeforeMove -ge 0 -and $
 # ---------- 4. FrostedGlass is bundled inside Slate, not required globally ----------
 $blur = Get-Content (Join-Path $root 'Slate/@Resources/blur.inc') -Raw
 Test-That 'blur uses FrostedGlass' ($blur -match '(?m)^Plugin=FrostedGlass$') $blur
+Test-That 'FrostedGlass uses the saved compatibility setting' ($blur -match '(?m)^Disabled=#DisableCardBlur#$') $blur
 $glass64 = Join-Path $root 'Slate/@Vault/Plugins/FrostedGlass/64bit/FrostedGlass.dll'
 $glass32 = Join-Path $root 'Slate/@Vault/Plugins/FrostedGlass/32bit/FrostedGlass.dll'
 Test-That 'bundled 64-bit FrostedGlass exists' (Test-Path $glass64) 'missing 64-bit plugin'

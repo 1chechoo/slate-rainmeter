@@ -381,10 +381,13 @@ $opacityValue = 0
 if (-not [int]::TryParse([string]$cur['CardOpacity'], [ref]$opacityValue)) { $opacityValue = 55 }
 $tbOpacity.Value = [Math]::Max(10, [Math]::Min(100, $opacityValue))
 $lblOpacity = New-Ctl Label 162 320 38 24 '55%'
-$tip.SetToolTip($tbOpacity, 'Opacity of every card. Lower values reveal more wallpaper through the frosted glass.')
+$tip.SetToolTip($tbOpacity, 'Opacity of every card background. Lower values reveal more wallpaper.')
 $tbOpacity.Add_ValueChanged({ $lblOpacity.Text = "$([int]$tbOpacity.Value)%" })
 New-Ctl Label 214 320 50 24 'Scale' | Out-Null
 $cbGraph = New-ValueList 268 320 216 ([ordered]@{ '20' = 'Zoom in when idle (20%+)'; '100' = 'Always 0-100%' }) $cur['GraphFloor']
+$cbDisableBlur = New-Ctl CheckBox 16 352 468 24 'Disable blur (compatibility mode)'
+$cbDisableBlur.Checked = ($cur['DisableCardBlur'] -eq '1')
+$tip.SetToolTip($cbDisableBlur, 'Use this if card backgrounds look black or opaque. The opacity setting still applies.')
 
 # ---------- Clocks: two world clocks ----------
 
@@ -699,6 +702,7 @@ function Set-Controls($v) {
     $tbSearch.Text = ''; $tbName.Text = $v['LocationName']; $tbLat.Text = $v['Latitude']; $tbLon.Text = $v['Longitude']
     Select-Value $cbTemp $v['UnitTemp']; Select-Value $cbWind $v['UnitWind']; Select-Value $cbClocks $v['WorldClocks']; Select-Value $cbClockFmt $v['ClockFormat']
     Select-Value $cbGraph $v['GraphFloor']; $cbSnap.Checked = ($v['LayoutSnap'] -ne '0')
+    $cbDisableBlur.Checked = ($v['DisableCardBlur'] -eq '1')
     $opacityValue = 0
     if (-not [int]::TryParse([string]$v['CardOpacity'], [ref]$opacityValue)) { $opacityValue = 55 }
     $tbOpacity.Value = [Math]::Max(10, [Math]::Min(100, $opacityValue))
@@ -758,6 +762,7 @@ $btnApply.Add_Click({
         Latitude = Format-Num $lat '0.####'; Longitude = Format-Num $lon '0.####'; LocationName = $tbName.Text.Trim()
         AccentColor = "$($c[0]),$($c[1]),$($c[2])"; AccentFill = "$($c[0]),$($c[1]),$($c[2]),$accAlpha"
         CardOpacity = $cardOpacity; CardColor = "26,28,34,$cardAlpha"
+        DisableCardBlur = [int]$cbDisableBlur.Checked
         UnitTemp = $cbTemp.Tag[$cbTemp.SelectedIndex]; UnitWind = $cbWind.Tag[$cbWind.SelectedIndex]
         WorldClocks = $cbClocks.Tag[$cbClocks.SelectedIndex]
         ClockFormat = $cbClockFmt.Tag[$cbClockFmt.SelectedIndex]
@@ -800,7 +805,7 @@ $btnApply.Add_Click({
 
     # Cards turned on or off (disks included): the layout watcher activates, deactivates and repacks them
     $layoutChanged = [bool]($changed | Where-Object { $_ -match '^Cards' -or ($_ -match '^Disk\d$' -and ([bool]$old[$_]) -ne ([bool]$new[$_])) })
-    if ($changed -contains 'AccentColor' -or $changed -contains 'CardColor' -or $changed -contains 'CardOpacity') {
+    if ($changed -contains 'AccentColor' -or $changed -contains 'CardColor' -or $changed -contains 'CardOpacity' -or $changed -contains 'DisableCardBlur') {
         & $rm '!RefreshApp'   # the clock card's refresh runs the layout watcher as well
     } else {
         if ($changed | Where-Object { $_ -match '^(Latitude|Longitude|LocationName|UnitTemp|UnitWind)$' }) {

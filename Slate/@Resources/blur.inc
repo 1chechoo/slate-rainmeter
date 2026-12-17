@@ -6,6 +6,7 @@
 [MeasureBlur]
 Measure=Plugin
 Plugin=FrostedGlass
+Disabled=#DisableCardBlur#
 Type=Blur
 Border=None
 Corner=Round

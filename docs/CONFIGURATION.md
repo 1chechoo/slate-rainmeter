@@ -75,6 +75,7 @@ Colors are `R,G,B` (`R,G,B,A` for fills).
 | `AccentCPU`, `AccentGPU`, `AccentRAM`, `AccentDisk`, `AccentNet` | `#AccentColor#` | Chart color per card. Use RGB values to override; `#AccentColor#` follows the global color. |
 | `AccentCPUFill`, `AccentGPUFill`, `AccentDiskFill`, `AccentNetFill` | `#AccentFill#` | Soft graph fills paired with the per-card RGB colors. |
 | `CardOpacity` | `55` | Card background opacity percentage. Set it from Settings > Appearance. Text, icons and graphs keep their own alpha. |
+| `DisableCardBlur` | `0` | In Settings > Appearance, select **Disable blur (compatibility mode)** if backgrounds look black or opaque. `1` turns off FrostedGlass blur while keeping the card opacity setting. |
 | `CardColor`, `CardStroke`, `CardBevel` | `26,28,34,210` … | Card background, border and top highlight. |
 | `GraphBorder`, `BarTrack` | | Graph frames and empty bar tracks. |
 | `TextPrimary`, `TextSecondary`, `TextFaint` | | Three text levels. |

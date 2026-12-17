@@ -2,6 +2,11 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 3.4.4
+
+### Fixed
+- If FrostedGlass makes cards look black or opaque, enable **Disable blur (compatibility mode)** in Settings > Appearance. Cards keep their configured opacity, and the choice survives deploys and updates.
+
 ## 3.4.3
 
 ### Added
