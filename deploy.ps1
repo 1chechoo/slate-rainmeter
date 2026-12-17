@@ -144,7 +144,7 @@ if ($ProfileName -eq 'Work' -and -not $NoActivate) {
 }
 
 # Which cards are on is layout state, like the window positions Rainmeter keeps: carry it over the copy
-$cardKeys = 'CardsOn', 'CardsOff', 'Disk1', 'Disk2', 'Disk3', 'Disk4', 'ClockFormat', 'AccentCPU', 'AccentCPUFill', 'AccentGPU', 'AccentGPUFill', 'AccentRAM', 'AccentDisk', 'AccentDiskFill', 'AccentNet', 'AccentNetFill', 'CardModeCPU', 'CardModeGPU', 'CardModeRAM', 'CardModeDisk', 'CardModeNet'
+$cardKeys = 'CardsOn', 'CardsOff', 'Disk1', 'Disk2', 'Disk3', 'Disk4', 'ClockFormat', 'CardOpacity', 'AccentCPU', 'AccentCPUFill', 'AccentGPU', 'AccentGPUFill', 'AccentRAM', 'AccentDisk', 'AccentDiskFill', 'AccentNet', 'AccentNetFill', 'CardModeCPU', 'CardModeGPU', 'CardModeRAM', 'CardModeDisk', 'CardModeNet'
 $dstVars = "$dst\@Resources\variables.inc"
 $keep = @{}
 if (Test-Path $dstVars) {
@@ -165,6 +165,11 @@ if ($keep.Count) {
     foreach ($k in $keep.Keys) {
         $line = "$k=$($keep[$k])"
         $vText = [regex]::Replace($vText, "(?m)^$k=[^\r\n]*", [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $line })
+    }
+    $opacity = 0
+    if ([int]::TryParse([string]$keep['CardOpacity'], [ref]$opacity) -and $opacity -ge 10 -and $opacity -le 100) {
+        $alpha = [int][Math]::Round($opacity * 255 / 100.0)
+        $vText = [regex]::Replace($vText, '(?m)^CardColor=(\d+,\d+,\d+),\d+\r?$', "CardColor=`$1,$alpha")
     }
     [System.IO.File]::WriteAllText($dstVars, $vText)
 }

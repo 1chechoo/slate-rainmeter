@@ -54,6 +54,13 @@ if ([BitConverter]::ToInt64($tail, 0) -ne ($bytes.Length - 16) -or [Text.Encodin
 $zip = [IO.Compression.ZipFile]::OpenRead($out)
 $names = $zip.Entries.FullName
 $zip.Dispose()
-if ($names -notcontains 'RMSKIN.ini' -or $names -notcontains 'Skins/Slate/DesktopClock/DesktopClock.ini') { throw 'Missing entries in .rmskin.' }
+$required = @(
+    'RMSKIN.ini',
+    'Skins/Slate/DesktopClock/DesktopClock.ini',
+    'Skins/Slate/@Vault/Plugins/FrostedGlass/32bit/FrostedGlass.dll',
+    'Skins/Slate/@Vault/Plugins/FrostedGlass/64bit/FrostedGlass.dll'
+)
+$missing = @($required | Where-Object { $names -notcontains $_ })
+if ($missing) { throw "Missing entries in .rmskin: $($missing -join ', ')" }
 
 Write-Host "Built $out ($([Math]::Round($bytes.Length / 1MB, 1)) MB, $($names.Count) entries)"

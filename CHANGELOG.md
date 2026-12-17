@@ -2,6 +2,17 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 3.4.3
+
+### Added
+- Card background opacity is configurable from Settings > Appearance (default 55%). Text, icons and graphs keep their own opacity.
+- FrostedGlass is bundled in Slate, so the blur no longer depends on JaxCore or a globally installed plugin.
+
+### Fixed
+- Rainmeter 5 no longer shifts cards by snapping to nearby edges during layout realignment.
+- Saved opacity survives repository deploys and in-app updates.
+- Card glass has a subtle corner reflection and top-edge highlight.
+
 ## 3.4.2
 
 ### Fixed

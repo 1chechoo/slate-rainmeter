@@ -46,6 +46,11 @@ function Merge-UserVars([string]$newText, $userVars) {
         $line = "$k=$($userVars[$k])"
         $newText = [regex]::Replace($newText, "(?m)^$k=[^\r\n]*", [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $line })
     }
+    $opacity = 0
+    if ($userVars.Contains('CardOpacity') -and [int]::TryParse([string]$userVars['CardOpacity'], [ref]$opacity) -and $opacity -ge 10 -and $opacity -le 100) {
+        $alpha = [int][Math]::Round($opacity * 255 / 100.0)
+        $newText = [regex]::Replace($newText, '(?m)^CardColor=(\d+,\d+,\d+),\d+\r?$', "CardColor=`$1,$alpha")
+    }
     $newText
 }
 

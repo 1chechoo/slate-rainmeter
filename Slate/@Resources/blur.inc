@@ -1,6 +1,6 @@
 ; ================================================================
-; Slate - FrostedGlass (Acrylic Blur para os cards com fundo)
-; Separado para que skins frameless (DesktopClock) nao apliquem blur
+; Slate - FrostedGlass local, bundled under Slate/@Vault
+; No global plugin or JaxCore installation is required.
 ; ================================================================
 
 [MeasureBlur]

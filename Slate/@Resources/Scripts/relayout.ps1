@@ -489,6 +489,7 @@ if ($Action -eq 'Realign') {
             }
         }
         & $rm '!ActivateConfig' $card.c $card.i
+        & $rm '!SnapEdges' '0' $card.c
         & $rm '!Move' $tx $ty $card.c
         & $rm '!Draggable' $dragVal $card.c
         & $rm '!SnapEdges' '1' $card.c

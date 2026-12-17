@@ -74,31 +74,47 @@ AntiAlias=1
 [Card4x1Style]
 Shape=Rectangle 1,1,254,62,6,6 | StrokeWidth 1 | Stroke Color #CardStroke# | Fill Color #CardColor#
 Shape2=Line 7,1,249,1 | StrokeWidth 1 | Stroke Color #CardBevel#
+Shape3=Line 4,8,8,4 | StrokeWidth 1 | Stroke Color 255,255,255,24
+Shape4=Line 8,1,20,1 | StrokeWidth 1 | Stroke Color 255,255,255,34
 
 [Card4x2Style]
 Shape=Rectangle 1,1,254,126,6,6 | StrokeWidth 1 | Stroke Color #CardStroke# | Fill Color #CardColor#
 Shape2=Line 7,1,249,1 | StrokeWidth 1 | Stroke Color #CardBevel#
+Shape3=Line 4,8,8,4 | StrokeWidth 1 | Stroke Color 255,255,255,24
+Shape4=Line 8,1,20,1 | StrokeWidth 1 | Stroke Color 255,255,255,34
 
 [Card4x3Style]
 Shape=Rectangle 1,1,254,190,6,6 | StrokeWidth 1 | Stroke Color #CardStroke# | Fill Color #CardColor#
 Shape2=Line 7,1,249,1 | StrokeWidth 1 | Stroke Color #CardBevel#
+Shape3=Line 4,8,8,4 | StrokeWidth 1 | Stroke Color 255,255,255,24
+Shape4=Line 8,1,20,1 | StrokeWidth 1 | Stroke Color 255,255,255,34
 
 [Card4x4Style]
 Shape=Rectangle 1,1,254,262,6,6 | StrokeWidth 1 | Stroke Color #CardStroke# | Fill Color #CardColor#
 Shape2=Line 7,1,249,1 | StrokeWidth 1 | Stroke Color #CardBevel#
+Shape3=Line 4,8,8,4 | StrokeWidth 1 | Stroke Color 255,255,255,24
+Shape4=Line 8,1,20,1 | StrokeWidth 1 | Stroke Color 255,255,255,34
 
 [Card4x256Style]
 Shape=Rectangle 1,1,254,254,6,6 | StrokeWidth 1 | Stroke Color #CardStroke# | Fill Color #CardColor#
 Shape2=Line 7,1,249,1 | StrokeWidth 1 | Stroke Color #CardBevel#
+Shape3=Line 4,8,8,4 | StrokeWidth 1 | Stroke Color 255,255,255,24
+Shape4=Line 8,1,20,1 | StrokeWidth 1 | Stroke Color 255,255,255,34
 
 [Card4x5Style]
 Shape=Rectangle 1,1,254,318,6,6 | StrokeWidth 1 | Stroke Color #CardStroke# | Fill Color #CardColor#
 Shape2=Line 7,1,249,1 | StrokeWidth 1 | Stroke Color #CardBevel#
+Shape3=Line 4,8,8,4 | StrokeWidth 1 | Stroke Color 255,255,255,24
+Shape4=Line 8,1,20,1 | StrokeWidth 1 | Stroke Color 255,255,255,34
 
 [Card4x6Style]
 Shape=Rectangle 1,1,254,382,6,6 | StrokeWidth 1 | Stroke Color #CardStroke# | Fill Color #CardColor#
 Shape2=Line 7,1,249,1 | StrokeWidth 1 | Stroke Color #CardBevel#
+Shape3=Line 4,8,8,4 | StrokeWidth 1 | Stroke Color 255,255,255,24
+Shape4=Line 8,1,20,1 | StrokeWidth 1 | Stroke Color 255,255,255,34
 
 [Card4x8Style]
 Shape=Rectangle 1,1,254,518,6,6 | StrokeWidth 1 | Stroke Color #CardStroke# | Fill Color #CardColor#
 Shape2=Line 7,1,249,1 | StrokeWidth 1 | Stroke Color #CardBevel#
+Shape3=Line 4,8,8,4 | StrokeWidth 1 | Stroke Color 255,255,255,24
+Shape4=Line 8,1,20,1 | StrokeWidth 1 | Stroke Color 255,255,255,34
