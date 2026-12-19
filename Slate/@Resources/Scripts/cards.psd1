@@ -30,6 +30,7 @@
         @{ Id = 'Forecast';          Ini = 'Forecast.ini';       Name = '5-day forecast';    Group = 'Home'; Col = 'extra'; W = 256; H = 128; Cost = 'web, every hour' }
         @{ Id = 'AirQuality';        Ini = 'AirQuality.ini';     Name = 'Air quality / pollen'; Group = 'Home'; Col = 'extra'; W = 256; H = 64; Cost = 'web, every hour' }
         @{ Id = 'System';            Ini = 'System.ini';         Name = 'System / uptime';   Group = 'Home'; Col = 'extra'; W = 256; H = 64;  Cost = 'every minute' }
+        @{ Id = 'Processes';         Ini = 'Processes.ini';      Name = 'Processes';        Group = 'Home'; Col = 'extra'; W = 256; H = 384; Cost = 'every 2-5 seconds' }
         @{ Id = 'Ping';              Ini = 'Ping.ini';           Name = 'Ping / latency';    Group = 'Home'; Col = 'extra'; W = 256; H = 64;  Cost = 'one ping every 30 s' }
         @{ Id = 'PublicIP';          Ini = 'PublicIP.ini';       Name = 'Public IP';         Group = 'Home'; Col = 'extra'; W = 256; H = 64;  Cost = 'web, every hour' }
         @{ Id = 'RecycleBin';        Ini = 'RecycleBin.ini';     Name = 'Recycle bin';       Group = 'Home'; Col = 'extra'; W = 256; H = 64;  Cost = 'every 30 s' }

@@ -827,6 +827,7 @@ $btnApply.Add_Click({
         if ($changed | Where-Object { $_ -match '^AccentRAM' }) { $accentRefresh += 'Slate\RAM' }
         if ($changed | Where-Object { $_ -match '^AccentDisk' }) { $accentRefresh += 'Slate\Disk', 'Slate\Disk2', 'Slate\Disk3', 'Slate\Disk4' }
         if ($changed | Where-Object { $_ -match '^AccentNet' }) { $accentRefresh += 'Slate\Network' }
+        if ($changed | Where-Object { $_ -match '^Accent(CPU|GPU|RAM)$' }) { $accentRefresh += 'Slate\Processes' }
         $accentRefresh | Sort-Object -Unique | ForEach-Object { & $rm '!Refresh' $_ }
         foreach ($k in $changed | Where-Object { $_ -match '^Disk(\d)$' -and $old[$_] -and $new[$_] }) {
             & $rm '!Refresh' $(if ($k -eq 'Disk1') { 'Slate\Disk' } else { "Slate\$k" })

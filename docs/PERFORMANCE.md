@@ -19,6 +19,7 @@ Slate runs all day, so every skin is written to do as little as possible.
 | DesktopClock | 15 s | The typewriter animation runs only while a new quote is being typed. |
 | Visualizer | 25 ms | 40 fps while audio plays. Silent: the band measures and the bars meter stop. |
 | CPU, Network, Media | 1 s | |
+| Processes | 1 s | Reads CPU every 2 s, GPU every 3 s and RAM every 5 s.|
 | GPU | 1 s | Reads the file `gpu_sampler.ps1` rewrites every 3 s. |
 | Disk | 1 s | Free-space counters every 30 s. |
 | RAM | 3 s | |
