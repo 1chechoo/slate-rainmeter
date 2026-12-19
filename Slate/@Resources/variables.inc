@@ -31,6 +31,8 @@ WorldDST2=1
 ; --- Relogio ---
 ; ClockFormat: 24 (14:05) ou 12 (2:05 PM) - janela de configuracoes > General
 ClockFormat=24
+; CalendarWeekStart: Sunday or Monday (ISO 8601)
+CalendarWeekStart=Sunday
 TimeFormat24=%H:%M
 TimeFormat12=%#I:%M
 ; ClockFontSize: size of the digits on the Clock card (default 46). Survives updates, unlike editing Clock.ini.

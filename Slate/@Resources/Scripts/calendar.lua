@@ -58,6 +58,14 @@ local function parseApiJson()
   end
 end
 
+-- Lua's %w uses Sunday = 0, Monday = 1.
+local weekStart = 0
+local weekdays = { 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat' }
+local function weekend(col)
+  local day = (weekStart + col) % 7
+  return day == 0 or day == 6
+end
+
 local function render()
   seedFixedHolidays(viewYear)
 
@@ -69,7 +77,7 @@ local function render()
     string.format('%s, %d', MONTH_NAMES[viewMonth], viewYear))
 
   local firstTime = os.time({year = viewYear, month = viewMonth, day = 1, hour = 12})
-  local firstWday = tonumber(os.date('%w', firstTime)) -- 0 = Sunday .. 6 = Saturday
+  local firstWday = (tonumber(os.date('%w', firstTime)) - weekStart) % 7
   local curDays = daysInMonth(viewYear, viewMonth)
 
   local prevY, prevM = viewYear, viewMonth - 1
@@ -111,7 +119,7 @@ local function render()
       local dateKey = string.format('%04d-%02d-%02d', viewYear, viewMonth, dispDay)
       local hName = holidays[dateKey]
       local isToday = (viewYear == nowY and viewMonth == nowM and dispDay == nowD)
-      local isWeekend = (col == 0 or col == 6)
+      local isWeekend = weekend(col)
 
       if hName then
         local hEntry = string.format('%02d %s  -  %s', dispDay, string.sub(MONTH_NAMES[viewMonth], 1, 3), hName)
@@ -168,6 +176,12 @@ local function render()
 end
 
 function Initialize()
+  weekStart = SKIN:GetVariable('CalendarWeekStart', 'Sunday'):lower() == 'monday' and 1 or 0
+  for col = 0, 6 do
+    local meter = 'MeterDOW' .. col
+    SKIN:Bang('!SetOption', meter, 'Text', weekdays[(weekStart + col) % 7 + 1])
+    SKIN:Bang('!SetOption', meter, 'FontColor', weekend(col) and '#TextFaint#' or '#TextSecondary#')
+  end
   viewYear = tonumber(os.date('%Y'))
   viewMonth = tonumber(os.date('%m'))
   lastDayCheck = tonumber(os.date('%d'))

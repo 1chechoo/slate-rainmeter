@@ -309,6 +309,10 @@ New-Header 'CLOCK' 172
 New-Ctl Label 16 196 80 24 'Time' | Out-Null
 $cbClockFmt = New-ValueList 100 196 170 ([ordered]@{ '24' = '24-hour  (14:05)'; '12' = '12-hour  (2:05 PM)' }) $cur['ClockFormat']
 
+New-Header 'CALENDAR' 240
+New-Ctl Label 16 264 80 24 'Week starts' | Out-Null
+$cbWeekStart = New-ValueList 100 264 170 ([ordered]@{ Sunday = 'Sunday'; Monday = 'Monday (ISO 8601)' }) $cur['CalendarWeekStart']
+
 # ---------- Appearance: accent color, card colors and size, graph scale ----------
 
 $script:page = $pages['Appearance']
@@ -699,6 +703,7 @@ function Select-Value($combo, [string]$value) {
 
 # Puts the saved values back into every control
 function Set-Controls($v) {
+    Select-Value $cbWeekStart $v['CalendarWeekStart']
     $tbSearch.Text = ''; $tbName.Text = $v['LocationName']; $tbLat.Text = $v['Latitude']; $tbLon.Text = $v['Longitude']
     Select-Value $cbTemp $v['UnitTemp']; Select-Value $cbWind $v['UnitWind']; Select-Value $cbClocks $v['WorldClocks']; Select-Value $cbClockFmt $v['ClockFormat']
     Select-Value $cbGraph $v['GraphFloor']; $cbSnap.Checked = ($v['LayoutSnap'] -ne '0')
@@ -766,6 +771,7 @@ $btnApply.Add_Click({
         UnitTemp = $cbTemp.Tag[$cbTemp.SelectedIndex]; UnitWind = $cbWind.Tag[$cbWind.SelectedIndex]
         WorldClocks = $cbClocks.Tag[$cbClocks.SelectedIndex]
         ClockFormat = $cbClockFmt.Tag[$cbClockFmt.SelectedIndex]
+        CalendarWeekStart = $cbWeekStart.Tag[$cbWeekStart.SelectedIndex]
         GraphFloor = $cbGraph.Tag[$cbGraph.SelectedIndex]; LayoutSnap = $(if ($cbSnap.Checked) { '1' } else { '0' })
     }
     foreach ($key in $cardModeChecks.Keys) { $new[$key] = if ($cardModeChecks[$key].Checked) { '1' } else { '0' } }
@@ -813,6 +819,7 @@ $btnApply.Add_Click({
         }
         if ($changed | Where-Object { $_ -match '^World' }) { & $rm '!Refresh' 'Slate\WorldClock' }
         if ($changed -contains 'GraphFloor') { 'CPU', 'GPU', 'Disk', 'Disk2', 'Disk3', 'Disk4' | ForEach-Object { & $rm '!Refresh' "Slate\$_" } }
+        if ($changed -contains 'CalendarWeekStart') { & $rm '!Refresh' 'Slate\Calendar' }
         if ($changed -contains 'ClockFormat') { 'Slate\Clock', 'Slate\DesktopClock', 'Slate\WorldClock' | ForEach-Object { & $rm '!Refresh' $_ } }
         $modeRefresh = @()
         if ($changed -contains 'CardModeCPU') { $modeRefresh += 'Slate\CPU' }
